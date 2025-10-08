@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import "react-native-url-polyfill/auto";
-import { ChatRoom, ChatRoomForm, Message } from "./utils/types";
+import { ChatRoom, ChatRoomForm, Message, MessageReaction } from "./utils/types";
 
 const supabaseUrl = "https://vxhxstvayhegaftdqqwt.supabase.co";
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -53,6 +53,35 @@ export interface MessageBody {
   senderName: string;
   senderPhoto?: string;
   chatRoomId: string;
+  imageUrl?: string;
+  messageType: 'text' | 'image';
+  replyToId?: string;
+  replyToContent?: string;
+  replyToSenderName?: string;
+}
+
+export async function uploadImage(uri: string, fileName: string): Promise<string> {
+  const response = await fetch(uri);
+  const blob = await response.blob();
+
+  const { data, error } = await supabase.storage
+    .from('chat-images')
+    .upload(`${Date.now()}-${fileName}`, blob, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: 'image/jpeg'
+    });
+
+  if (error) {
+    console.error('Storage error:', error);
+    throw error;
+  }
+  
+  const { data: { publicUrl } } = supabase.storage
+    .from('chat-images')
+    .getPublicUrl(data.path);
+    
+  return publicUrl;
 }
 
 export async function sendMessage(message: MessageBody) {
@@ -64,6 +93,11 @@ export async function sendMessage(message: MessageBody) {
       senderName: message.senderName,
       senderPhoto: message.senderPhoto,
       chatRoomId: message.chatRoomId,
+      imageUrl: message.imageUrl,
+      messageType: message.messageType,
+      replyToId: message.replyToId,
+      replyToContent: message.replyToContent,
+      replyToSenderName: message.replyToSenderName,
     })
     .select()
     .single();
@@ -101,6 +135,86 @@ export function subscribeToMessages(
       },
       (payload) => {
         callback(payload.new as Message);
+      }
+    )
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
+// Message Reactions
+export async function addReaction(
+  messageId: string,
+  userId: string,
+  userName: string,
+  emoji: string
+) {
+  const { data, error } = await supabase
+    .from("message_reactions")
+    .insert({
+      messageId,
+      userId,
+      userName,
+      emoji,
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as MessageReaction;
+}
+
+export async function removeReaction(reactionId: string) {
+  const { error } = await supabase
+    .from("message_reactions")
+    .delete()
+    .eq("id", reactionId);
+
+  if (error) throw error;
+}
+
+export async function getMessageReactions(messageId: string) {
+  const { data, error } = await supabase
+    .from("message_reactions")
+    .select("*")
+    .eq("messageId", messageId);
+
+  if (error) throw error;
+  return data as MessageReaction[];
+}
+
+// Subscribe to reactions
+export function subscribeToReactions(
+  messageId: string,
+  onInsert: (reaction: MessageReaction) => void,
+  onDelete: (reactionId: string) => void
+) {
+  const channel = supabase
+    .channel("reactions-" + messageId)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "message_reactions",
+        filter: `messageId=eq.${messageId}`,
+      },
+      (payload) => {
+        onInsert(payload.new as MessageReaction);
+      }
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "DELETE",
+        schema: "public",
+        table: "message_reactions",
+        filter: `messageId=eq.${messageId}`,
+      },
+      (payload) => {
+        onDelete((payload.old as any).id);
       }
     )
     .subscribe();

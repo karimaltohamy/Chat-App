@@ -1,6 +1,6 @@
 import BaseLayout from "@/components/BaseLayout";
-import ChatMessage from "@/components/chat/ChatMessage";
-import MessageSkeleton from "@/components/chat/MessageSkeleton";
+import ChatMessage from "@/components/chat/chatMessage/ChatMessage";
+import MessageSkeleton from "@/components/chat/chatMessage/MessageSkeleton";
 import SendMessage from "@/components/chat/SendMessage";
 import { IconSymbol } from "@/components/IconSymbol";
 import { Colors } from "@/constants/colors";
@@ -28,6 +28,7 @@ const Chat = () => {
   const [params] = useSearchParams();
   const flatListRef = useRef<any>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
 
   // get chat room by id
   const { data: chatRoom } = useQuery({
@@ -153,6 +154,7 @@ const Chat = () => {
                     key={item?.$id || `message-${index}`}
                     item={item}
                     previousMessage={messages?.[index - 1] || ({} as Message)}
+                    onReply={(msg) => setReplyTo(msg)}
                   />
                 )
               }
@@ -160,7 +162,11 @@ const Chat = () => {
           </View>
 
           {/* Fixed Footer - moved inside KeyboardAvoidingView */}
-          <SendMessage onMessageSent={scrollToBottom} />
+          <SendMessage
+            onMessageSent={scrollToBottom}
+            replyTo={replyTo}
+            onCancelReply={() => setReplyTo(null)}
+          />
         </KeyboardAvoidingView>
       </BaseLayout>
     </>

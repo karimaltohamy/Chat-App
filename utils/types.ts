@@ -12,8 +12,18 @@ export interface ChatRoomForm {
   description: string;
   isPrivate: boolean;
 }
+export interface MessageReaction {
+  id: string;
+  messageId: string;
+  userId: string;
+  userName: string;
+  emoji: string;
+  created_at: string;
+}
+
 export interface Message {
   $id: string;
+  id?: string;
   created_at: string;
   $createdAt: string;
   $updatedAt: string;
@@ -25,6 +35,12 @@ export interface Message {
   senderName: string;
   senderPhoto: string;
   chatRoomId: string;
+  imageUrl?: string;
+  messageType: 'text' | 'image';
+  replyToId?: string;
+  replyToContent?: string;
+  replyToSenderName?: string;
+  reactions?: MessageReaction[];
 }
 
 export interface User {
@@ -32,5 +48,19 @@ export interface User {
   fullName: string;
   email: string;
   imageUrl: string;
+}
+
+export interface ReadReceipt {
+  id: string;
+  messageId: string;
+  userId: string;
+  userName: string;
+  readAt: string;
+}
+
+export interface TypingIndicator {
+  userId: string;
+  userName: string;
+  chatRoomId: string;
 }
 
