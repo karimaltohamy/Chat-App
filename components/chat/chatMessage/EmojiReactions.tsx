@@ -41,14 +41,14 @@ const EmojiReactions: React.FC<EmojiReactionsProps> = ({
           key={emoji}
           onPress={() => handleEmoji(emoji)}
           style={{
-            padding: 8,
+            padding: 7,
             backgroundColor: Colors.glass.dark,
             borderRadius: 12,
             borderWidth: 1,
             borderColor: Colors.border.light,
           }}
         >
-          <Text style={{ fontSize: 24 }}>{emoji}</Text>
+          <Text style={{ fontSize: 22 }}>{emoji}</Text>
         </Pressable>
       ))}
     </View>
